@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>FN7 IFC</title>
+<meta name="claude:search" content="Visualizador de modelos IFC (BIM) para celular. Abra um arquivo .ifc, gire e aproxime o modelo 3D com os dedos, toque num elemento para ver suas propriedades, filtre por pavimento e categoria e faça cortes horizontais e verticais. Interface escura em tela cheia com detalhes em laranja, parecida com um app de visualização BIM.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#141517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FN7 IFC">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141517;--panel:#1d1f22;--line:#2e3135;--ink:#eceef0;--mute:#9aa0a6;--acc:#ff4f00;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(120% 80% at 50% 0%,#2a2d31 0%,#141517 70%);color:var(--ink);font:16px/1.45 Geist,-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.muted{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;padding:calc(var(--sat) + 10px) calc(var(--sar) + 16px) 10px calc(var(--sal) + 16px);display:flex;align-items:center;gap:12px;background:linear-gradient(#141517e6,#14151700);pointer-events:none}
+header>*{pointer-events:auto}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-weight:600;font-size:13px;color:#141517;flex:none}
+.ttl{flex:1;line-height:1.2}
+#name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#file,#status{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+@media(max-width:420px){.hbtn.add{width:40px;padding:0;justify-content:center;font-size:0;gap:0}}
+.hbtn{height:40px;padding:0 14px;border-radius:20px;background:#ffffff14;border:1px solid #ffffff1f;font-size:15px;font-weight:500;display:flex;align-items:center;gap:6px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#resetBtn{background:var(--acc);color:#141517;border:0}
+body:not(.has-model) header .hbtn,body:not(.has-model) nav{display:none}
+</style>
+<canvas id="c"></canvas>
+<header>
+  <div class="logo">FN7</div>
+  <div class="ttl"><div id="name">FN7 IFC</div><div id="file"></div><div id="status"></div></div>
+  <button class="hbtn" id="resetBtn" hidden>Mostrar tudo</button>
+  <button class="hbtn add" data-add aria-label="Adicionar ao modelo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+</header>
+
+<style>
+#empty{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--sat) + 24px) 24px calc(var(--sab) + 24px)}
+body.has-model #empty,body.qr-mode #empty{display:none}
+.card{width:min(440px,100%);text-align:left}
+.hero{width:100%;aspect-ratio:1.35;margin:0 auto 22px;display:block}
+h1{font-size:34px;line-height:1.05;margin:0 0 10px;font-weight:600;letter-spacing:-.02em}
+.card p{margin:0 0 22px;color:var(--mute);font-size:16px}
+.big{display:flex;width:100%;min-height:54px;border-radius:14px;align-items:center;justify-content:center;font-weight:600;font-size:17px;background:var(--acc);color:#141517;margin-bottom:10px}
+.sec{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:54px;border-radius:14px;padding:9px 16px;justify-content:center;background:#ffffff10;border:1px solid #ffffff1a;margin-bottom:10px;font-weight:500;text-align:left}
+.sec span{font-size:13px;color:var(--mute);font-weight:400}
+.tip{font-size:13px;color:var(--mute);margin-top:14px;line-height:1.5}
+</style>
+<section id="empty">
+  <div class="card">
+    <svg class="hero" viewBox="0 0 270 200" fill="none" stroke-linejoin="round">
+      <g stroke="#ff4f00" stroke-width="1.4" opacity=".9"><path d="M135 20 240 70 135 120 30 70Z" fill="#ff4f0014"/></g>
+      <g stroke="#eceef0" stroke-width="1.2">
+        <path d="M60 85 135 121 210 85 210 115 135 151 60 115Z" fill="#2a2d31"/>
+        <path d="M60 115 135 151 210 115 210 145 135 181 60 145Z" fill="#232528"/>
+        <path d="M135 121V181M60 85 135 49 210 85" opacity=".5"/>
+      </g>
+      <g stroke="#9aa0a6" stroke-width="1"><path d="M85 103v28M110 115v28M160 115v28M185 103v28" /></g>
+      <g fill="#ff4f00"><circle cx="135" cy="70" r="4"/></g>
+      <path d="M135 70v51" stroke="#ff4f00" stroke-dasharray="3 3"/>
+    </svg>
+    <h1>Seus modelos IFC, no bolso.</h1>
+    <p>Abra um arquivo .ifc do app Arquivos, iCloud ou WhatsApp. O modelo é processado no próprio iPhone: nada é enviado para servidor.</p>
+    <button class="big" data-pick>Abrir arquivo IFC</button>
+    <button class="sec" id="recentBtn" hidden>Reabrir último modelo<span></span></button>
+    <button class="sec" id="demoBtn">Abrir modelo de exemplo<span>Pequeno edifício estrutural, 0,4 MB</span></button>
+    <div class="tip">Dá para selecionar vários IFC de uma vez (arquitetura, estrutura, instalações): eles abrem juntos, alinhados pelas coordenadas do projeto.<br>Um dedo gira · dois dedos aproximam e arrastam · toque num elemento para ver as propriedades · toque duplo aproxima dele.</div>
+  </div>
+</section>
+<input type="file" id="fileInput" multiple hidden>
+
+<style>
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 12px);display:flex;gap:4px;padding:6px;border-radius:22px;background:#1d1f22e6;border:1px solid #ffffff1a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:5;max-width:calc(100% - 24px)}
+nav button{width:58px;height:54px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute)}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{background:#ff4f0022;color:var(--acc)}
+@media(max-width:380px){nav button{width:52px;font-size:10px}}
+</style>
+<nav>
+  <button data-open="models"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h10M4 17h7"/><path d="M18 14v6M15 17h6"/></svg>Modelos</button>
+  <button data-open="storeys"><svg viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>Pavimentos</button>
+  <button data-open="classes"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Categorias</button>
+  <button data-open="cut"><svg viewBox="0 0 24 24"><path d="M4 14h16M7 10l5-6 5 6M7 18h10"/></svg>Corte</button>
+  <button id="topBtn"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>Planta</button>
+  <button id="fitBtn"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M12 8 16 10v4l-4 2-4-2v-4Z"/></svg>Enquadrar</button>
+</nav>
+
+<style>
+.sheet{position:fixed;left:calc(var(--sal) + 10px);right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 82px);max-height:min(56vh,520px);display:flex;flex-direction:column;background:#1d1f22f2;border:1px solid #ffffff1a;border-radius:20px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:4;-webkit-user-select:text;user-select:text}
+@media(min-width:700px){.sheet{left:auto;width:400px;right:calc(var(--sar) + 16px);bottom:auto;top:calc(var(--sat) + 70px);max-height:calc(100vh - 180px)}}
+.sh{display:flex;align-items:center;gap:8px;padding:14px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.sh h2{flex:1;margin:0;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.x{width:44px;height:44px;border-radius:22px;font-size:22px;color:var(--mute);flex:none}
+.sb{overflow:auto;padding:6px 10px 14px;-webkit-overflow-scrolling:touch}
+.tools{display:flex;gap:8px;padding:8px 8px 4px}
+.tools button,.mini,.row button{height:36px;padding:0 12px;border-radius:10px;background:#ffffff10;border:1px solid #ffffff1a;font-size:14px}
+.item{display:flex;align-items:center;gap:12px;padding:8px;min-height:52px;border-radius:12px}
+.item:active{background:#ffffff0c}
+.item input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.item span{flex:1;display:flex;flex-direction:column}
+.item b{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.item small{font-size:13px;color:var(--mute)}
+.tools button.accent{background:var(--acc);color:#141517;border:0;font-weight:600}
+.tools{flex-wrap:wrap}.sheet[data-sheet=models] .tools button{flex:1 1 140px;height:44px}
+.mini{flex:none;height:32px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:400;width:42%;overflow-wrap:anywhere}
+td{overflow-wrap:anywhere}
+details{border-radius:12px;background:#ffffff08;margin:6px 0}
+summary{padding:12px;font-weight:500;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+summary::after{content:"+";color:var(--mute)}
+details[open] summary::after{content:"–"}
+details table{margin:0 4px 6px;width:calc(100% - 8px)}
+.row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 4px 0}
+.row button{flex:1;height:44px;font-weight:500}
+.cutrow{padding:12px 8px}
+.cutrow label{display:flex;align-items:center;gap:10px;font-weight:500}
+.cutrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.cutrow input[type=range]{width:100%;accent-color:var(--acc);height:36px;margin-top:6px}
+.cutrow small{display:block;color:var(--mute);font-size:13px;margin-left:32px}
+</style>
+<section class="sheet" data-sheet="models" hidden>
+  <div class="sh"><h2>Modelos</h2><button class="x" aria-label="Fechar">×</button></div>
+  <div class="tools"><button class="accent" data-add>+ Adicionar ao modelo</button><button data-pick>Abrir outro (substituir)</button></div>
+  <div class="sb" id="modelList"></div>
+</section>
+<section class="sheet" data-sheet="storeys" hidden>
+  <div class="sh"><h2>Pavimentos</h2><button class="x" aria-label="Fechar">×</button></div>
+  <div class="tools"><button data-all="s:1">Todos</button><button data-all="s:0">Nenhum</button></div>
+  <div class="sb" id="storeyList"></div>
+</section>
+<section class="sheet" data-sheet="classes" hidden>
+  <div class="sh"><h2>Categorias</h2><button class="x" aria-label="Fechar">×</button></div>
+  <div class="tools"><button data-all="c:1">Todas</button><button data-all="c:0">Nenhuma</button></div>
+  <div class="sb" id="classList"></div>
+</section>
+<section class="sheet" data-sheet="cut" hidden>
+  <div class="sh"><h2>Corte</h2><button class="x" aria-label="Fechar">×</button></div>
+  <div class="sb">
+    <div class="cutrow" id="cutBoxRow" hidden><label><input type="checkbox" id="cutBox" checked>Caixa de corte da vista</label><small>Recorte definido na vista 3D do Revit</small></div>
+    <div class="cutrow"><label><input type="checkbox" id="cutY">Corte horizontal</label><small id="cutYlabel">Altura</small><input type="range" id="cutYv" min="0" max="1000" value="1000" aria-label="Altura do corte horizontal"></div>
+    <div class="cutrow"><label><input type="checkbox" id="cutX">Corte vertical</label><small>Arraste para atravessar o modelo</small><input type="range" id="cutXv" min="0" max="1000" value="1000" aria-label="Posição do corte vertical"></div>
+  </div>
+</section>
+<section class="sheet" data-sheet="props" hidden>
+  <div class="sh"><h2 id="propsTitle">Elemento</h2><button class="x" aria-label="Fechar">×</button></div>
+  <div class="sb" id="propsBody"></div>
+</section>
+
+<style>
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#141517cc;z-index:20;padding:24px}
+.lbox{width:min(340px,100%)}
+#loadText{font-size:15px;margin-bottom:12px}
+.track{height:4px;border-radius:2px;background:#ffffff1a;overflow:hidden}
+#bar{height:100%;width:0;background:var(--acc);transition:width .2s}
+#bar.ind{width:40%!important;animation:ind 1.1s ease-in-out infinite}
+@keyframes ind{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+#alert{position:fixed;left:16px;right:16px;top:calc(var(--sat) + 70px);margin:auto;max-width:440px;background:#3a1a10;border:1px solid var(--acc);color:#ffd9c8;padding:12px 16px;border-radius:14px;font-size:14px;z-index:30}
+</style>
+<div id="loading" hidden><div class="lbox"><div id="loadText">Carregando…</div><div class="track"><div id="bar"></div></div></div></div>
+<div id="alert" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
